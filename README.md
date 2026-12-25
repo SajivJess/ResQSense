@@ -17,155 +17,152 @@
 
 ## Table of Contents
 
-- [Project Description](#-project-description)
+- [Purpose & What Problem It Solves](#-purpose--what-problem-it-solves)
 - [Innovation & Key Highlights](#-innovation--key-highlights)
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
+- [Prerequisites & Step-by-Step Installation](#-prerequisites--step-by-step-installation)
+- [Step-by-Step: How to Use ResQSense](#-step-by-step-how-to-use-resqsense)
 - [Environment Variables](#-environment-variables)
+- [Project Structure](#-project-structure)
+- [Contributing & License](#-contributing--license)
 
 ---
 
-## Project Description
+## Purpose & What Problem It Solves
 
-**ResQSense (GRASP)** is a full-stack emergency response intelligence and dispatch platform that converts unstructured crisis messages (SMS, social posts, web reports) into structured, geolocated, and explainable incident records.
+During floods, earthquakes, or large-scale disasters, rescue teams and emergency control rooms are overwhelmed by thousands of unstructured SMS messages, social posts, and helpline reports. Traditional triage systems fail in three critical ways:
 
-It combines:
-1. **A FastAPI Multi-Agent & Situational Intelligence Backend (`backend/`)** that pairs deterministic rule-based extraction (`RuleBasedExtractor`, `RuleGatekeeper`) with specialized Google Gemini agents (`AgentOrchestrator`) and temporal/spatial intelligence engines (`UrgencyVolatilityEngine`, `SilentAreaMonitor`, `DispatcherLoadManager`).
-2. **A Real-Time React + TypeScript Dispatch Command Dashboard (`frontend/`)** backed by **Supabase** PostgreSQL & Realtime subscriptions (`crisis_cases`, `resources`, `analysis_logs`, `raw_reports`, `extracted_entities`, `decision_trace`) and interactive **Leaflet** mapping.
+1. **Alert Overload & Duplicate Chaos:** Dispatchers waste vital minutes manually reading duplicate panic messages instead of acting on ranked, deduplicated emergencies.
+2. **Silence Bias (Blacked-Out Zones Get Ignored):** Automated queues only react to loud/noisy areas with active cell coverage, missing high-risk hazard zones that suddenly go silent due to power or network outages.
+3. **LLM Hallucination Risk:** Pure LLM classifiers can invent GPS coordinates, exaggerate urgency scores, or make unsafe dispatch assumptions without an explainable audit trail.
+
+**ResQSense (GRASP)** solves this by pairing deterministic rule gating (**GRASP RuleGatekeeper**) with explainable multi-agent AI reasoning, silent-area monitoring, temporal urgency escalation, and live geospatial resource matching — ensuring **precision over guessing** and **human-auditable dispatch decisions**.
 
 ---
 
 ## Innovation & Key Highlights
 
-- **Deterministic Rule Gatekeeper (`RuleGatekeeper`)**: Acts as a strict non-LLM controller layer that enforces hard constraints, blocks unsafe or unsupported LLM inferences, caps urgency scores when no life threat is verified, and overrides misclassified rescue cues.
-- **Multi-Agent Orchestration (`AgentOrchestrator`)**: Coordinates specialized agents across extraction, grounding, decision-making, resource allocation, and explanation (`SemanticAgent`, `LocationAgent`, `NewsGroundingAgent`, `POIAnalysisAgent`, `DecisionAgent`, `AdvisoryAgent`, `ResourceMatchingAgent`, `ExplanationAgent`) with per-agent execution traces (`AgentTrace`).
-- **Temporal Urgency Volatility (`UrgencyVolatilityEngine`)**: Detects unresolved or repeated distress signals from the same sender or area over time and boosts urgency with transparent contributing-factor breakdowns.
-- **Negative-Signal Silent Area Monitoring (`SilentAreaMonitor`)**: Flags high-risk hazard zones (such as flood warnings) where message volume drops suspiciously below baseline, surfacing communication blackouts or stranded areas rather than optimizing solely for noisy zones.
-- **Dispatcher Cognitive Load Control (`DispatcherLoadManager`)**: Clusters duplicate or nearby alerts and prioritizes the active dispatch stack so human operators avoid decision overload.
-- **Resilient API Key Rotation (`APIKeyManager`)**: Automatically rotates between `GEMINI_API_KEY_1` and `GEMINI_API_KEY_2` with failure cooldown tracking.
-- **Full Auditability in Supabase (`database/schema.sql`)**: Separates raw inputs (`raw_reports`), NER outputs (`extracted_entities`), rule firing logs (`decision_trace`), and active dispatch cases (`crisis_cases`).
+- **Deterministic Rule Gatekeeper (`RuleGatekeeper`)**: Non-LLM safety layer that enforces hard constraints, blocks unsupported inferences, caps urgency scores when no life threat is verified, and logs every blocked claim.
+- **Multi-Agent Orchestration (`AgentOrchestrator`)**: Coordinates `SemanticAgent`, `LocationAgent`, `NewsGroundingAgent`, `POIAnalysisAgent`, `DecisionAgent`, `AdvisoryAgent`, `ResourceMatchingAgent`, and `ExplanationAgent` with full per-agent traces (`AgentTrace`).
+- **Temporal Urgency Volatility (`UrgencyVolatilityEngine`)**: Detects repeated or unresolved distress signals from the same sender/area over time and escalates priority transparently.
+- **Negative-Signal Silent Area Monitoring (`SilentAreaMonitor`)**: Flags high-risk hazard areas whose message volume drops abnormally below baseline to uncover isolated or offline emergencies.
+- **Dispatcher Cognitive Load Control (`DispatcherLoadManager`)**: Clusters duplicate nearby alerts into a manageable priority queue.
+- **Resilient API Key Rotation (`APIKeyManager`)**: Automatically rotates across `GEMINI_API_KEY` / `_1` / `_2` / `GEMINI_API_KEYS` with cooldown tracking, while cleanly falling back to **offline rule-based mode** if no Gemini key is provided.
+- **Full Traceability Schema (`database/schema.sql`)**: Separates raw inputs (`raw_reports`), NER entities (`extracted_entities`), rule firing logs (`decision_trace`), and active dispatch cases (`crisis_cases`).
 
 ---
 
 ## Features
 
-### Backend Intelligence & API (`backend/server.py`)
-- `GET /` — Service health & multi-agent orchestrator status
-- `POST /analyze` — Runs incoming crisis text through both `AgentOrchestrator` and `CompleteNERPipeline` (`normalization`, `rule_based_extractor`, `fallback_handler`, `urgency_volatility`, `silent_area_monitor`, `dispatcher_load_manager`)
-- `GET /stack/prioritized` & `POST /stack/reset` — Inspects or resets clustered priority alert queues
-- `GET /resources/dashboard` & `GET /resources/available/{resource_type}` — Queries live resource availability across ambulances, boats, food, medical, shelter, water, volunteers, and rescue units
+### Backend API (`backend/server.py`)
+- `GET /` — Health check & orchestrator status
+- `POST /analyze` — Analyzes a distress message through `AgentOrchestrator` + `CompleteNERPipeline`
+- `GET /stack/prioritized` & `POST /stack/reset` — Inspects or clears clustered priority queues
+- `GET /resources/dashboard` & `GET /resources/available/{resource_type}` — Live fleet status (`rescue_boat`, `water_tanker`, `medical_team`, `food_supply`, `shelter`, `transport`, etc.)
 
-### Frontend Command Center (`frontend/src/`)
-- **Live Crisis Intake (`CrisisInputPanel.tsx`)**: Submits incident reports to the GRASP API and persists structured cases to Supabase
-- **Interactive Geospatial Map (`MapPanel.tsx`)**: Visualizes incidents and resources using `leaflet` and `react-leaflet`
-- **Priority Board & Case Inspector (`PriorityBoard.tsx`, `CrisisCard.tsx`, `CaseDetailPanel.tsx`, `AnalysisCard.jsx`)**: Displays ranked cases, urgency scores, blocked inferences, warnings, and agent narratives
-- **Resource Registry & Summary Bar (`ResourceRegistry.tsx`, `ResourceCard.tsx`, `SummaryBar.tsx`)**: Real-time Supabase-synced asset status tracking and dispatch assignment
+### Frontend Command Dashboard (`frontend/`)
+- **Crisis Intake Panel**: Submit emergency text, inspect rule gatekeeper reasoning & warnings, and dispatch to the board
+- **Priority Board & Case Inspector**: Sorted crisis cards with urgency breakdowns and full decision traces
+- **Interactive Leaflet Map**: Clustered geospatial view showing severity colors, report counts, and live resources
+- **Resource Registry**: Real-time Supabase-synced availability and assignment tracking
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Frontend Framework** | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix UI) | Command dashboard UI, state management (`@tanstack/react-query`), routing (`react-router-dom`) |
-| **Mapping & Charts** | Leaflet, `react-leaflet`, Recharts | Crisis & resource map visualization and metrics |
-| **Database & Realtime** | Supabase (`@supabase/supabase-js`, `supabase` Python client) | PostgreSQL persistence (`raw_reports`, `crisis_cases`, `resources`, `decision_trace`) & live channel sync |
-| **Backend API** | FastAPI, Uvicorn, Pydantic, `python-dotenv` | REST inference endpoints, CORS configuration, lifecycle state management |
-| **AI & NLP** | Google Gemini (`google-generativeai`), custom regex/entity pipeline | Multi-agent semantic extraction, POI/news grounding, LLM refinement (`LLMRefiner`), explainable fallback |
-| **Deployment** | Netlify (`netlify.toml`), Render / Vercel | Frontend static hosting and Python API hosting |
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, Leaflet (`react-leaflet`), Recharts, `@tanstack/react-query` |
+| **Backend** | Python 3.10+, FastAPI, Uvicorn, Pydantic v2, `python-dotenv` |
+| **AI & NLP** | Google Gemini (`google-generativeai`), deterministic regex/EntityClaim GRASP pipeline |
+| **Database** | Supabase (PostgreSQL + Realtime subscriptions) |
+| **Hosting** | Netlify (`netlify.toml`), Vercel (`vercel.json`), or any Docker/VPS host |
 
 ---
 
-## Project Structure
+## Prerequisites & Step-by-Step Installation
 
-```text
-ResQSense/
-├── .gitignore                          # Ignores .env*, .venv/, node_modules/, __pycache__/, binaries
-├── CONTRIBUTING.md                     # Local setup, testing & PR guidelines
-├── LICENSE                             # MIT License
-├── netlify.toml                        # Netlify frontend build & SPA redirect configuration
-├── vercel.json                         # Vercel Python backend serverless configuration
-├── README.md                           # Root repository documentation
-├── backend/
-│   ├── .env.example                    # Backend environment template
-│   ├── .gitignore                      # Backend ignore rules
-│   ├── requirements.txt                # FastAPI, Uvicorn, Gemini, Supabase dependencies
-│   ├── server.py                       # FastAPI entry point & REST endpoints
-│   ├── api_key_manager.py              # Multi-key Gemini rotation & cooldown handler
-│   ├── complete_pipeline.py            # 9-stage GRASP intelligence pipeline
-│   ├── text_normalizer.py              # Text cleaning & repetition normalization
-│   ├── rule_based_extractor.py         # Deterministic EntityClaim extractor
-│   ├── llm_refiner.py                  # Gemini-assisted extraction & reasoning layer
-│   ├── fallback_handler.py             # Confidence-scored fallback inference
-│   ├── urgency_volatility.py           # Temporal escalation engine
-│   ├── silent_area_monitor.py          # Negative-signal hazard zone detector
-│   ├── dispatcher_load_manager.py      # Alert clustering & cognitive load manager
-│   ├── dispatcher_explainer.py         # Human-readable dispatcher briefings
-│   └── agents/                         # Multi-agent orchestration system
-│       ├── agent_orchestrator.py       # End-to-end multi-agent coordinator
-│       ├── rule_gatekeeper.py          # Non-LLM safety & constraint validator
-│       ├── semantic_agent.py           # Need/quantity/urgency extraction agent
-│       ├── location_agent.py           # Landmark & coordinate resolution agent
-│       ├── news_grounding_agent.py     # Real-time emergency context verification
-│       ├── poi_analysis_agent.py       # Point-of-interest landmark inference
-│       ├── decision_agent.py           # Escalation & synthesis agent
-│       ├── advisory_agent.py           # Context enrichment & checks
-│       ├── resource_matching_agent.py  # Live resource distance/ETA matching
-│       └── explanation_agent.py        # Dispatcher narrative generator
-├── database/
-│   └── schema.sql                      # Supabase PostgreSQL schema & indexes
-├── docs/
-│   ├── README.md                       # Intelligence layer deep-dive docs
-│   ├── LLM_WORKFLOW.md                 # Multi-agent pipeline architecture
-│   ├── GRASP_STEP1_SUMMARY.md          # Step 1 EntityClaim design summary
-│   ├── IMPLEMENTATION_SUMMARY.md       # Module summary
-│   └── QUICKSTART.md                   # Demo & presentation quickstart
-└── frontend/
-    ├── .env.example                    # Frontend environment template
-    ├── package.json                    # Vite + React + Tailwind + Leaflet dependencies
-    └── src/
-        ├── App.tsx                     # Root application & router
-        ├── pages/Index.tsx             # Main dispatch dashboard
-        ├── lib/api.ts                  # Backend FastAPI client
-        ├── lib/supabase.ts             # Supabase client & realtime subscriptions
-        └── components/                 # Crisis panels, map, priority board, resources
+### Prerequisites
+- **Python 3.10+**
+- **Node.js 18+** and `npm`
+- **Supabase account** *(free tier works — required only if you want persistent DB + realtime dashboard sync)*
+- **Google Gemini API key** *(optional — backend also works offline in deterministic rule-based mode)*
+
+### Step 1: Clone the Repository
+```bash
+git clone https://github.com/SajivJess/ResQSense.git
+cd ResQSense
 ```
 
----
+### Step 2: Set Up Supabase Database (Optional for API-Only Testing)
+1. Create a free project in [Supabase](https://supabase.com/).
+2. Open **SQL Editor** in your Supabase dashboard, paste [`database/schema.sql`](database/schema.sql), and run it (plus migrations in [`database/`](database/) if needed).
+3. Note your **Project URL**, **`anon` public key**, and **`service_role` key** (keep `service_role` strictly on the backend).
 
-## Getting Started
-
-### 1. Database Setup (Supabase)
-Run the SQL script in [`database/schema.sql`](database/schema.sql) inside your Supabase SQL Editor to create `raw_reports`, `crisis_cases`, `extracted_entities`, `decision_trace`, `resources`, and `analysis_logs`.
-
-### 2. Backend Setup (`backend/`)
-> **Tip:** The backend supports an offline deterministic mode out of the box if no `GEMINI_API_KEY` is set; adding a Gemini key enables full multi-agent LLM grounding.
-
+### Step 3: Install & Start the Backend (`backend/`)
 ```bash
 cd backend
+
+# Create and activate a virtual environment
 python -m venv .venv
-# Windows PowerShell
+# Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
-# macOS / Linux
+# macOS / Linux:
 source .venv/bin/activate
 
+# Install Python dependencies
 pip install -r requirements.txt
+
+# Configure environment variables
 cp .env.example .env
-# Optional: fill in GEMINI_API_KEY and Supabase keys in backend/.env
+# Edit backend/.env to add GEMINI_API_KEY and/or SUPABASE_URL (or leave blank for offline rule-based mode)
+
+# Start the FastAPI server on http://localhost:8000
 python server.py
 ```
-The FastAPI server starts on `http://localhost:8000` (or the `PORT` environment variable).
 
-### 3. Frontend Setup (`frontend/`)
+### Step 4: Install & Start the Frontend (`frontend/`)
+Open a second terminal:
 ```bash
 cd frontend
 npm install
 cp .env.example .env
-# Fill in VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_API_URL
+# Edit frontend/.env with VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_API_URL=http://localhost:8000
 npm run dev
 ```
+Open the local URL printed by Vite (typically **http://localhost:5173** or **http://localhost:8080**).
+
+---
+
+## Step-by-Step: How to Use ResQSense
+
+### A. Using the Web Dashboard
+1. **Verify Connections:** Confirm the backend is running on port `8000` (and Supabase env vars are set in `frontend/.env`).
+2. **Submit a Distress Report:** In the **Crisis Intake** panel, enter a sample message such as:
+   > `"Flood water rising near Central Station road, 5 people trapped need rescue boat urgently"`
+   Click **Analyze**.
+3. **Inspect Explainable Triage:** Review the extracted **Need**, **Quantity**, **Location**, **Urgency Score**, **Gatekeeper blocked inferences/warnings**, and **Matched Resources**.
+4. **Save to Dispatch Queue & Map:** Add the analyzed incident to push it onto the **Priority Board** and **Leaflet Map**, clustered by severity and report count.
+5. **Run Demos & Verification Scripts:**
+   ```bash
+   cd backend
+   python test_pipeline_logic.py
+   python test_multi_need_logic.py
+   python test_grasp_integration.py
+   ```
+
+### B. Calling the REST API Directly
+```bash
+curl -X POST http://localhost:8000/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"text": "10 people stranded near market with no drinking water urgent", "sender_id": "sms_01"}'
+```
+
+### C. Customizing for Your City / Organization
+- Set `DEFAULT_HAZARD_AREA` and `DEFAULT_HAZARD_TYPE` in `backend/.env` for your region.
+- Provide a custom JSON fleet via `RESOURCE_REGISTRY_FILE` in `backend/.env` to replace built-in sample fixtures.
+- Set `VITE_MAP_DEFAULT_LAT` and `VITE_MAP_DEFAULT_LNG` in `frontend/.env` to center the map anywhere globally.
 
 ---
 
@@ -181,7 +178,7 @@ npm run dev
 | `DEFAULT_HAZARD_AREA` / `DEFAULT_HAZARD_TYPE` | Optional default monitored area and hazard context |
 | `RESOURCE_REGISTRY_FILE` | Optional JSON file path to override sample resource fixtures |
 | `PORT` | Backend server port (default `8000`) |
-| `ENVIRONMENT` | Deployment environment (e.g., `development` / `production`) |
+| `ENVIRONMENT` | Deployment environment (`development` / `production`) |
 | `ALLOWED_ORIGINS` | Comma-separated CORS origins (e.g., `https://your-app.netlify.app,http://localhost:5173`) |
 
 ### Frontend (`frontend/.env` — see `frontend/.env.example`)
@@ -191,6 +188,39 @@ npm run dev
 | `VITE_SUPABASE_ANON_KEY` | Supabase public anonymous key |
 | `VITE_API_URL` | Deployed or local GRASP FastAPI base URL (default `http://localhost:8000`) |
 | `VITE_MAP_DEFAULT_LAT` / `VITE_MAP_DEFAULT_LNG` | Optional initial Leaflet map center coordinates |
+
+---
+
+## Project Structure
+
+```text
+ResQSense/
+├── .gitignore                          # Ignores .env*, .venv/, node_modules/, __pycache__/
+├── CONTRIBUTING.md                     # Local setup, testing & PR guidelines
+├── LICENSE                             # MIT License
+├── netlify.toml                        # Netlify frontend build & SPA redirect configuration
+├── vercel.json                         # Vercel Python backend serverless configuration
+├── README.md                           # Documentation & walkthrough
+├── backend/
+│   ├── .env.example                    # Backend environment template
+│   ├── requirements.txt                # FastAPI, Uvicorn, Gemini, Supabase dependencies
+│   ├── server.py                       # FastAPI entry point & REST endpoints
+│   ├── api_key_manager.py              # Multi-key Gemini rotation & offline fallback
+│   ├── complete_pipeline.py            # 9-stage GRASP intelligence pipeline
+│   ├── rule_based_extractor.py         # Deterministic EntityClaim extractor
+│   ├── llm_refiner.py                  # Gemini-assisted extraction & reasoning layer
+│   ├── urgency_volatility.py           # Temporal escalation engine
+│   ├── silent_area_monitor.py          # Negative-signal hazard zone detector
+│   ├── dispatcher_load_manager.py      # Alert clustering & cognitive load manager
+│   └── agents/                         # Multi-agent orchestration & safety gatekeeper
+├── database/
+│   └── schema.sql                      # Supabase PostgreSQL schema & indexes
+├── docs/                               # Intelligence architecture & quickstart docs
+└── frontend/
+    ├── .env.example                    # Frontend environment template
+    ├── package.json                    # Vite + React + Tailwind + Leaflet dependencies
+    └── src/                            # Dashboard UI, Leaflet map, priority board & API clients
+```
 
 ---
 
