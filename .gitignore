@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment & Secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+*api_keys*.txt
+Gemini API Keys.txt
+login.txt
+chat.json
+google-services.json
+*.keystore
+
+# Node / Web
+node_modules/
+.next/
+dist-ssr/
+*.local
+
+# Models, Binaries & Media
+*.pth
+*.pt
+*.onnx
+*.gguf
+*.zip
+*.exe
+*.mp4
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs & Backups
+*.log
+logs/
+violation_backup/
+
+# Project specific
+test_gemini.py
+llm_extraction_results.json

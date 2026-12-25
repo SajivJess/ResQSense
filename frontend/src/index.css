@@ -1,0 +1,200 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Crisis Match Engine Design System */
+
+@layer base {
+  :root {
+    /* Navy-based professional palette */
+    --background: 220 20% 97%;
+    --foreground: 213 70% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 213 70% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 213 70% 15%;
+
+    /* Navy Primary */
+    --primary: 213 70% 15%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Light gray secondary */
+    --secondary: 220 20% 96%;
+    --secondary-foreground: 213 70% 15%;
+
+    --muted: 220 15% 94%;
+    --muted-foreground: 215 16% 47%;
+
+    --accent: 210 100% 56%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Urgency Red */
+    --destructive: 1 86% 67%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Resource Blue */
+    --resource: 210 100% 56%;
+    --resource-foreground: 0 0% 100%;
+
+    /* Success Green */
+    --success: 142 70% 45%;
+    --success-foreground: 0 0% 100%;
+
+    /* Warning Orange */
+    --warning: 32 95% 55%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 210 100% 56%;
+
+    --radius: 0.5rem;
+
+    /* Urgency levels */
+    --urgency-critical: 1 86% 67%;
+    --urgency-high: 32 95% 55%;
+    --urgency-medium: 45 93% 58%;
+    --urgency-low: 142 70% 45%;
+
+    /* Map colors */
+    --map-bg: 220 20% 95%;
+    --map-water: 200 60% 85%;
+    --map-land: 220 15% 90%;
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px 0 hsl(213 70% 15% / 0.05);
+    --shadow-md: 0 4px 6px -1px hsl(213 70% 15% / 0.1), 0 2px 4px -2px hsl(213 70% 15% / 0.1);
+    --shadow-lg: 0 10px 15px -3px hsl(213 70% 15% / 0.1), 0 4px 6px -4px hsl(213 70% 15% / 0.1);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  .crisis-card {
+    @apply bg-card rounded-lg border border-border p-4 transition-all duration-200;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .crisis-card:hover {
+    box-shadow: var(--shadow-md);
+    @apply border-accent/30;
+  }
+
+  .urgency-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold;
+  }
+
+  .urgency-critical {
+    @apply bg-destructive/15 text-destructive;
+  }
+
+  .urgency-high {
+    @apply bg-warning/15 text-warning;
+  }
+
+  .urgency-medium {
+    @apply bg-yellow-500/15 text-yellow-600;
+  }
+
+  .urgency-low {
+    @apply bg-success/15 text-success;
+  }
+
+  .resource-available {
+    @apply bg-success/15 text-success;
+  }
+
+  .resource-busy {
+    @apply bg-warning/15 text-warning;
+  }
+
+  .resource-dispatched {
+    @apply bg-accent/15 text-accent;
+  }
+
+  .map-cluster {
+    @apply rounded-full flex items-center justify-center font-semibold text-white shadow-lg;
+  }
+
+  .map-cluster-crisis {
+    @apply bg-gradient-to-br from-destructive to-destructive/80;
+  }
+
+  .map-cluster-resource {
+    @apply bg-gradient-to-br from-accent to-accent/80;
+  }
+
+  .stat-card {
+    @apply bg-card rounded-lg border border-border p-4;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .nav-button {
+    @apply px-4 py-2 text-sm font-medium rounded-md transition-colors;
+  }
+
+  .nav-button-active {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  .nav-button-inactive {
+    @apply text-muted-foreground hover:bg-secondary hover:text-foreground;
+  }
+
+  .input-crisis {
+    @apply w-full rounded-lg border border-border bg-card px-4 py-3 text-sm transition-colors;
+    @apply focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent;
+    @apply placeholder:text-muted-foreground;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-md font-medium text-sm;
+    @apply bg-primary text-primary-foreground hover:bg-primary/90 transition-colors;
+    @apply focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-md font-medium text-sm;
+    @apply bg-accent text-accent-foreground hover:bg-accent/90 transition-colors;
+    @apply focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-md font-medium text-sm;
+    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors;
+    @apply border border-border;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-muted rounded-full;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-full hover:bg-muted-foreground/50;
+  }
+}
